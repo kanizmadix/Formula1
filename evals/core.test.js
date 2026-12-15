@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { legacyPits, season, utcRaceTime } from '../web/data.js';
+import { legacyPits, season, winnerRecords, utcRaceTime } from '../web/data.js';
 import { byAge, completed, cumulative, median, model, racePoints, trendPace } from '../web/metrics.js';
 import { chart, e, lapTime } from '../web/ui.js';
 
@@ -99,4 +99,13 @@ test('pagination merges results within a race and pit timing accepts minutes', a
   assert.deepEqual(normalized.races[0].results.map(row => row.id), ['d1', 'd2']);
   const pits = await legacyPits(2012, normalized.races[0]);
   assert.deepEqual(pits, [{ number: 1, lap: 17, lane: 62.5, stop: null }]);
+});
+
+
+test('recent winner refresh requests only the requested season', async t => {
+  t.mock.method(globalThis, 'fetch', async raw => {
+    assert.match(new URL(raw).pathname, /\/2042\/results\/1\/$/);
+    return Response.json({ MRData: { limit: '100', total: '0', RaceTable: { Races: [] } } });
+  });
+  assert.deepEqual((await winnerRecords(2042)).wins, []);
 });

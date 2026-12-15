@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs, promisify } from 'node:util';
-import { JOLPICA_USER_AGENT } from '../web/data.js';
+import { JOLPICA_USER_AGENT, json } from '../web/data.js';
 import { median } from '../web/metrics.js';
 
 const exec = promisify(execFile);
@@ -15,9 +15,8 @@ const minimumYear = 2018;
 const maximumDumpSize = 64 * 1024 * 1024;
 
 async function dumpMetadata() {
-  const metadata = await fetch(dumpEndpoint, { headers, signal: AbortSignal.timeout(25_000) });
-  if (!metadata.ok) throw new Error(`Jolpica dump metadata returned HTTP ${metadata.status}.`);
-  const dump = (await metadata.json()).delayed_dumps?.csv;
+  const metadata = await json(dumpEndpoint);
+  const dump = metadata.delayed_dumps?.csv;
   if (!(dump?.file_size > 0 && dump.file_size <= maximumDumpSize) ||
       !Number.isFinite(Date.parse(dump.uploaded_at)) || !/^[0-9a-f]{64}$/i.test(dump.file_hash)) {
     throw new Error('Jolpica did not provide valid metadata for the free CSV dump.');
