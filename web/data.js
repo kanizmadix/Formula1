@@ -1,9 +1,10 @@
 export const JOLPICA = 'https://api.jolpi.ca/ergast/f1/';
 export const JOLPICA_USER_AGENT = 'RaceLab/1.0 (https://github.com/kanizmadix/Formula1)';
 export const OPENF1 = 'https://api.openf1.org/v1/';
+const JOLPICA_ORIGIN = new URL(JOLPICA).origin + '/';
 const responses = new Map();
 const lastRequest = new Map();
-const spacing = new Map([[JOLPICA, 350], [OPENF1, 550]]);
+const spacing = new Map([[JOLPICA_ORIGIN, 500], [OPENF1, 550]]);
 
 export class HttpError extends Error {
   constructor(url, status) {
@@ -19,7 +20,7 @@ export function json(url, { ttl = 300_000, retries = 1 } = {}) {
   if (cached?.until > now) return cached.promise;
   const entry = { until: Infinity };
   // Node uses a generic user agent that Jolpica blocks. Browsers identify themselves.
-  const headers = typeof window === 'undefined' && key.startsWith(JOLPICA)
+  const headers = typeof window === 'undefined' && key.startsWith(JOLPICA_ORIGIN)
     ? { 'User-Agent': JOLPICA_USER_AGENT }
     : undefined;
   const load = async () => {
@@ -38,7 +39,9 @@ export function json(url, { ttl = 300_000, retries = 1 } = {}) {
       const retryAfter = response.headers.get('retry-after');
       const seconds = Number(retryAfter);
       const delay = Number.isFinite(seconds) ? seconds * 1000 : Date.parse(retryAfter) - Date.now();
-      await new Promise(resolve => setTimeout(resolve, Math.min(30_000, Math.max(1200, delay || 0))));
+      // A long provider cooldown belongs to a later scheduled refresh.
+      if (delay > 30_000) throw new HttpError(url, response.status);
+      await new Promise(resolve => setTimeout(resolve, Math.max(1200, delay || 0)));
     }
   };
   entry.promise = load().then(value => {
@@ -208,8 +211,9 @@ export async function legacyTiming(year, race, drivers) {
   };
 }
 
-export async function winnerRecords() {
-  const winners = await racePages('results/1', 'Results');
+export async function winnerRecords(year) {
+  const scope = year === undefined ? '' : `${year}/`;
+  const winners = await racePages(`${scope}results/1`, 'Results');
   return {
     fetchedAt: new Date().toISOString(),
     wins: winners.flatMap(race => race.Results.map(row => ({

@@ -41,8 +41,33 @@ for (const year of new Set(years.length ? years : args.includes('--records') ? [
   await save(`${year}.json`, snapshot);
   console.log(`Updated ${year} · ${snapshot.races.length} scheduled, ${snapshot.races.filter(race => race.results.length).length} classified races.`);
 }
+async function refreshWinnerRecords() {
+  if (!publish || args.includes('--records')) return winnerRecords();
+  let previous;
+  try {
+    previous = JSON.parse(await readFile(new URL('records.json', output), 'utf8'));
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+  }
+  if (!previous?.wins?.length) return winnerRecords();
+
+  // The newest two years can change as late results and corrections arrive.
+  // Keep the seeded history and allow an explicit --records rebuild.
+  const firstYear = utcYear - 1;
+  const wins = previous.wins.filter(win => win.year < firstYear);
+  for (const year of [firstYear, utcYear]) {
+    const fresh = (await winnerRecords(year)).wins;
+    const dates = new Set(fresh.map(win => win.date));
+    if (previous.wins.some(win => win.year === year && !dates.has(win.date))) {
+      throw new Error(`The provider omitted previously recorded ${year} winners.`);
+    }
+    wins.push(...fresh);
+  }
+  return { fetchedAt: new Date().toISOString(), wins };
+}
+
 if (publish || args.includes('--records') || !args.length) {
-  const records = await winnerRecords();
+  const records = await refreshWinnerRecords();
   if (!records.wins.length) throw new Error('The provider returned no wins.');
   await save('records.json', records);
   console.log(`Updated records · ${records.wins.length} winning entries.`);
