@@ -23,7 +23,7 @@ The [original college project](https://github.com/kanizmadix/Formula1/tree/c541a
 | [OpenF1](https://openf1.org/docs/) | Free archived race telemetry, weather, race control, tyres and timing from 2023. Live access requires a paid subscription. Pit-lane transit and stationary durations are separate measurements. |
 | [OpenStreetMap](https://www.openstreetmap.org/) | Circuit location links from Jolpica coordinates. |
 
-GitHub Actions refreshes championship snapshots and checks the delayed timing archive four times daily. The build publishes to GitHub Pages. The last successful version stays online if a refresh fails. Race comparisons make bounded public API requests on demand. The dashboard requires no API key or database.
+GitHub Actions refreshes championship snapshots and checks the delayed timing archive four times daily. The build publishes to GitHub Pages. A failed provider refresh is recorded as a workflow warning. The site can still build and deploy using the available snapshots, with source dates shown in the dashboard. Race comparisons make bounded public API requests on demand. The dashboard requires no API key or database.
 
 Strategy comparisons use matching race lap numbers. The pace chart excludes OpenF1 pit-out laps, and telemetry aligns traces by seconds from each driver's own approximate lap start. Season-wide pace uses each driver's median recorded lap relative to the fastest available lap in the same Grand Prix. It includes timed pit and slow laps. Historical forecast errors describe past performance and depend on the archived classifications and calendar revisions.
 

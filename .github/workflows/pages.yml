@@ -33,11 +33,20 @@ jobs:
           npx playwright install --with-deps chromium
           npm run evals:browser
       - name: Refresh public data
+        id: refresh-public
+        continue-on-error: true
         if: github.event_name != 'pull_request'
         run: npm run refresh -- --publish
       - name: Refresh season timing archive
+        id: refresh-archive
+        continue-on-error: true
         if: github.event_name != 'pull_request'
         run: npm run refresh:archive
+      - name: Report refresh failures
+        if: steps.refresh-public.outcome == 'failure' || steps.refresh-archive.outcome == 'failure'
+        run: |
+          echo "::warning::A provider refresh failed. Race Lab will publish with the available snapshots."
+          echo "Data refresh incomplete. The build will use the available snapshots. See the refresh steps for details." >> "$GITHUB_STEP_SUMMARY"
       - run: npm run build
       - uses: actions/upload-pages-artifact@v5
         if: github.event_name != 'pull_request'
