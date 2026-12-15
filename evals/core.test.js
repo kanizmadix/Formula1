@@ -82,8 +82,9 @@ test('pagination merges results within a race and pit timing accepts minutes', a
   const race = { season: '1999', round: '1', raceName: 'Test GP', date: '1999-01-01',
     Circuit: { circuitId: 'test', circuitName: 'Test Circuit', Location: { locality: 'City', country: 'Country' } } };
   const result = rank => ({ Driver: { ...driver, driverId: `d${rank}` }, Constructor: constructor, number: String(rank), position: String(rank), points: '1' });
-  t.mock.method(globalThis, 'fetch', async raw => {
+  t.mock.method(globalThis, 'fetch', async (raw, options) => {
     const url = new URL(raw);
+    assert.match(new Headers(options?.headers).get('User-Agent') ?? '', /^RaceLab\/[0-9]+/);
     const offset = Number(url.searchParams.get('offset'));
     if (url.pathname.includes('standings')) return Response.json({ MRData: { StandingsTable: { StandingsLists: [] } } });
     if (url.pathname.includes('pitstops')) return Response.json({ MRData: { limit: '100', total: '1', RaceTable: { Races: [

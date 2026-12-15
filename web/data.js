@@ -1,4 +1,5 @@
 export const JOLPICA = 'https://api.jolpi.ca/ergast/f1/';
+export const JOLPICA_USER_AGENT = 'RaceLab/1.0 (https://github.com/kanizmadix/Formula1)';
 export const OPENF1 = 'https://api.openf1.org/v1/';
 const responses = new Map();
 const lastRequest = new Map();
@@ -17,6 +18,10 @@ export function json(url, { ttl = 300_000, retries = 1 } = {}) {
   const cached = responses.get(key);
   if (cached?.until > now) return cached.promise;
   const entry = { until: Infinity };
+  // Node uses a generic user agent that Jolpica blocks. Browsers identify themselves.
+  const headers = typeof window === 'undefined' && key.startsWith(JOLPICA)
+    ? { 'User-Agent': JOLPICA_USER_AGENT }
+    : undefined;
   const load = async () => {
     for (let attempt = 0; ; attempt++) {
       const base = [...spacing.keys()].find(prefix => key.startsWith(prefix));
@@ -25,7 +30,7 @@ export function json(url, { ttl = 300_000, retries = 1 } = {}) {
         lastRequest.set(base, start);
         if (start > Date.now()) await new Promise(resolve => setTimeout(resolve, start - Date.now()));
       }
-      const response = await fetch(url, { signal: AbortSignal.timeout(16_000) });
+      const response = await fetch(url, { headers, signal: AbortSignal.timeout(16_000) });
       if (response.ok) return response.json();
       if (attempt >= retries || (response.status !== 429 && response.status < 500)) {
         throw new HttpError(url, response.status);

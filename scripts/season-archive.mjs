@@ -5,15 +5,17 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs, promisify } from 'node:util';
+import { JOLPICA_USER_AGENT } from '../web/data.js';
 import { median } from '../web/metrics.js';
 
 const exec = promisify(execFile);
 const dumpEndpoint = 'https://api.jolpi.ca/data/dumps/download/';
+const headers = { 'User-Agent': JOLPICA_USER_AGENT };
 const minimumYear = 2018;
 const maximumDumpSize = 64 * 1024 * 1024;
 
 async function dumpMetadata() {
-  const metadata = await fetch(dumpEndpoint, { signal: AbortSignal.timeout(25_000) });
+  const metadata = await fetch(dumpEndpoint, { headers, signal: AbortSignal.timeout(25_000) });
   if (!metadata.ok) throw new Error(`Jolpica dump metadata returned HTTP ${metadata.status}.`);
   const dump = (await metadata.json()).delayed_dumps?.csv;
   if (!(dump?.file_size > 0 && dump.file_size <= maximumDumpSize) ||
@@ -24,7 +26,7 @@ async function dumpMetadata() {
 }
 
 async function downloadDump(target, dump) {
-  const response = await fetch(`${dumpEndpoint}delayed/?dump_type=csv`, { signal: AbortSignal.timeout(240_000) });
+  const response = await fetch(`${dumpEndpoint}delayed/?dump_type=csv`, { headers, signal: AbortSignal.timeout(240_000) });
   if (!response.ok) throw new Error(`Jolpica dump download returned HTTP ${response.status}.`);
   const archive = Buffer.from(await response.arrayBuffer());
   if (archive.length !== dump.file_size || createHash('sha256').update(archive).digest('hex') !== dump.file_hash.toLowerCase()) {
